@@ -21,6 +21,8 @@
       --phosphor-dim: #124709;
       --danger: #ff4d4d;
       --danger-dim: #4d1414;
+      --tape-bg: #f4efe2;
+      --tape-ink: #5c3a21;
       --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     }
 
@@ -241,16 +243,16 @@
       color: #fff;
     }
 
-    /* CANVAS TAPE */
+    /* CANVAS TAPE (Bianco sporco + segnali in marrone) */
     .tape-wrap {
       position: relative;
       width: 100%;
       height: 220px;
-      background: #070a08;
-      border: 1px solid var(--border-hi);
+      background: var(--tape-bg);
+      border: 1px solid #8c7a6b;
       border-radius: 10px;
       overflow: hidden;
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 0 18px rgba(92, 58, 33, 0.14);
     }
 
     canvas#tapeCanvas {
@@ -262,7 +264,7 @@
     /* CONTROLS GRID */
     .controls-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
     }
 
@@ -283,12 +285,14 @@
       font-size: 11px;
       color: var(--text-muted);
       text-transform: uppercase;
+      gap: 8px;
     }
 
     .ctrl-val {
       color: var(--amber-soft);
       font-weight: 700;
       font-size: 12px;
+      white-space: nowrap;
     }
 
     .ctrl-val.rx { color: var(--phosphor); }
@@ -301,6 +305,72 @@
 
     .rx-range {
       accent-color: var(--phosphor);
+    }
+
+    /* SPETTROGRAMMA FILTRO CW */
+    .spec-wrap {
+      position: relative;
+      width: 100%;
+      height: 78px;
+      background: var(--tape-bg);
+      border: 1px solid #8c7a6b;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: crosshair;
+      box-shadow: inset 0 0 10px rgba(92, 58, 33, 0.12);
+    }
+
+    canvas#specCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .freq-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .freq-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    input[type="number"].freq-num {
+      width: 72px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 3px 6px;
+      color: var(--amber-soft);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    input[type="number"].freq-num:focus {
+      border-color: var(--amber);
+    }
+
+    .peak-badge {
+      font-size: 11px;
+      color: #d6c8b8;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .peak-badge strong {
+      color: var(--amber-soft);
     }
 
     /* VU METER */
@@ -620,7 +690,7 @@
     <!-- HEADER -->
     <header class="station-header">
       <div class="brand">
-        <h1>Telegrafo Audio & CW Station</h1>
+        <h1>Telegrafo Audio & CW Station by IS0LPL</h1>
         <span>Registratore a nastro • Decodifica RX • TX FTDI/DTR Web Serial</span>
       </div>
       <div class="status-strip">
@@ -665,11 +735,25 @@
 
         <div class="ctrl-card">
           <div class="ctrl-label">
-            <span>Filtro CW (Centrare la frequenza per la corretta decodifica)</span>
+            <span>Filtro CW (Passa-banda Q=8)</span>
             <span id="freqVal" class="ctrl-val rx">700 Hz</span>
           </div>
+
+          <div class="spec-wrap" title="Clicca o trascina per selezionare la frequenza di ricezione CW">
+            <canvas id="specCanvas"></canvas>
+          </div>
+
+          <div class="freq-controls-row">
+            <div class="freq-input-group">
+              <label for="freqInput">Freq RX:</label>
+              <input id="freqInput" class="freq-num" type="number" min="400" max="1200" step="10" value="700" />
+              <span>Hz</span>
+            </div>
+            <span class="peak-badge" id="peakBadge">Picco: <strong id="peakFreqVal">— Hz</strong></span>
+          </div>
+
           <input id="freqSlider" class="rx-range" type="range" min="400" max="1200" step="10" value="700" />
-          <span class="hint">Passa-banda Q=8 per isolare la nota CW.</span>
+          <span class="hint">Clicca sullo spettrogramma o digita la frequenza in Hz per centrare il filtro.</span>
         </div>
 
         <div class="ctrl-card">
@@ -682,6 +766,7 @@
             <div id="meterFill" class="meter-fill"></div>
             <div id="meterThresh" class="meter-thresh"></div>
           </div>
+          <span class="hint">Regola la soglia per isolare il segnale dal rumore.</span>
         </div>
       </div>
 
@@ -868,12 +953,12 @@
         { name: 'RST',      text: '[call] UR RST 599 599 K' },
         { name: 'TU 73',    text: '[call] DE MYCALL TU 73 GL SK' },
         { name: 'AGN',      text: 'AGN? PSE RPT K' },
-	{ name: 'MACRO1',   text: 'Personalizza la tua macro' },
-	{ name: 'MACRO2',   text: 'Personalizza la tua macro' },
-	{ name: 'MACRO3',   text: 'Personalizza la tua macro' },
-	{ name: 'MACRO4',   text: 'Personalizza la tua macro' },
-	{ name: 'MACRO5',   text: 'Personalizza la tua macro' },
-	{ name: 'MACRO6',   text: 'Personalizza la tua macro' } 
+        { name: 'MACRO1',   text: 'Personalizza la tua macro' },
+        { name: 'MACRO2',   text: 'Personalizza la tua macro' },
+        { name: 'MACRO3',   text: 'Personalizza la tua macro' },
+        { name: 'MACRO4',   text: 'Personalizza la tua macro' },
+        { name: 'MACRO5',   text: 'Personalizza la tua macro' },
+        { name: 'MACRO6',   text: 'Personalizza la tua macro' }
       ];
 
       function loadMacros() {
@@ -922,6 +1007,11 @@
       const tapeCanvas = document.getElementById('tapeCanvas');
       const ctx = tapeCanvas.getContext('2d');
 
+      const specCanvas = document.getElementById('specCanvas');
+      const specCtx = specCanvas.getContext('2d');
+      const freqInput = document.getElementById('freqInput');
+      const peakFreqVal = document.getElementById('peakFreqVal');
+
       const speedSlider = document.getElementById('speedSlider');
       const speedVal = document.getElementById('speedVal');
       const freqSlider = document.getElementById('freqSlider');
@@ -964,6 +1054,10 @@
       const cancelMacrosBtn = document.getElementById('cancelMacrosBtn');
       const saveMacrosBtn = document.getElementById('saveMacrosBtn');
 
+      // Costanti range frequenza filtro CW
+      const FREQ_MIN = 400;
+      const FREQ_MAX = 1200;
+
       // Ripristino preferenze salvate
       dxCallInput.value = localStorage.getItem(STORAGE_KEYS.dxCall) || '';
       invertDtrChk.checked = localStorage.getItem(STORAGE_KEYS.invertDtr) === '1';
@@ -979,23 +1073,74 @@
       }
       updateTxWpmUI();
 
+      // Funzione unica per aggiornare la frequenza di ricezione (slider, input, spettrogramma)
+      function setRxFrequency(hz) {
+        let clamped = Math.round(hz / 10) * 10;
+        if (Number.isNaN(clamped)) return;
+        clamped = Math.max(FREQ_MIN, Math.min(FREQ_MAX, clamped));
+        freqSlider.value = String(clamped);
+        freqInput.value = String(clamped);
+        freqVal.textContent = `${clamped} Hz`;
+        if (bandPass) bandPass.frequency.value = clamped;
+      }
+
       // ============================================================
-      // CANVAS NASTRO TELEGRAFICO (RX)
+      // CANVAS NASTRO TELEGRAFICO & SPETTROGRAMMA
       // ============================================================
       let canvasW = 800;
       let canvasH = 220;
+      let specW = 280;
+      let specH = 78;
 
       function resizeCanvas() {
-        const rect = tapeCanvas.parentElement.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
+        const rect = tapeCanvas.parentElement.getBoundingClientRect();
         canvasW = Math.max(300, Math.floor(rect.width));
         canvasH = Math.max(160, Math.floor(rect.height));
         tapeCanvas.width = canvasW * dpr;
         tapeCanvas.height = canvasH * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const sRect = specCanvas.parentElement.getBoundingClientRect();
+        specW = Math.max(180, Math.floor(sRect.width));
+        specH = Math.max(60, Math.floor(sRect.height));
+        specCanvas.width = specW * dpr;
+        specCanvas.height = specH * dpr;
+        specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
+
+      // Interazione mouse / touch sullo spettrogramma per selezionare la frequenza
+      let isDraggingSpec = false;
+      function pickFreqFromEvent(e) {
+        const rect = specCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const hz = FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);
+        setRxFrequency(hz);
+      }
+
+      specCanvas.addEventListener('mousedown', (e) => {
+        isDraggingSpec = true;
+        pickFreqFromEvent(e);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (isDraggingSpec) pickFreqFromEvent(e);
+      });
+      window.addEventListener('mouseup', () => {
+        isDraggingSpec = false;
+      });
+      specCanvas.addEventListener('touchstart', (e) => {
+        isDraggingSpec = true;
+        pickFreqFromEvent(e);
+      }, { passive: true });
+      specCanvas.addEventListener('touchmove', (e) => {
+        if (isDraggingSpec) pickFreqFromEvent(e);
+      }, { passive: true });
+      specCanvas.addEventListener('touchend', () => {
+        isDraggingSpec = false;
+      });
 
       // Cronologia eventi per disegno scorrevole
       const segments = []; // { start, end (null se attivo) }
@@ -1025,15 +1170,12 @@
 
       function registerPulseEnd(now, durationMs) {
         lastPulseVal.textContent = `${Math.round(durationMs)} ms`;
-        // Filtro antirimbalzo / spike brevissimi
         if (durationMs < 18) return;
 
-        // Classificazione punto / linea
         const isDash = durationMs >= ditEstimate * 2.1;
         currentSymbols += isDash ? '-' : '.';
         curSymbolsVal.textContent = currentSymbols.replace(/-/g, '–');
 
-        // Stima adattiva durata dit
         const sampleDit = isDash ? durationMs / 3 : durationMs;
         if (sampleDit >= 25 && sampleDit <= 280) {
           ditEstimate = ditEstimate * 0.78 + sampleDit * 0.22;
@@ -1047,13 +1189,16 @@
       }
 
       // ============================================================
-      // WEB AUDIO RX
+      // WEB AUDIO RX (con Analizzatore Spettro non filtrato)
       // ============================================================
       let audioCtx = null;
       let micStream = null;
       let bandPass = null;
       let analyser = null;
+      let rawAnalyser = null;
       let timeData = null;
+      let freqData = null;
+      let smoothedPeakHz = null;
 
       async function startRx() {
         try {
@@ -1072,6 +1217,15 @@
           if (audioCtx.state === 'suspended') await audioCtx.resume();
 
           const src = audioCtx.createMediaStreamSource(micStream);
+
+          // Analizzatore grezzo per spettrogramma 400-1200 Hz
+          rawAnalyser = audioCtx.createAnalyser();
+          rawAnalyser.fftSize = 2048;
+          rawAnalyser.smoothingTimeConstant = 0.65;
+          freqData = new Uint8Array(rawAnalyser.frequencyBinCount);
+          src.connect(rawAnalyser);
+
+          // Filtro passa-banda CW
           bandPass = audioCtx.createBiquadFilter();
           bandPass.type = 'bandpass';
           bandPass.frequency.value = parseFloat(freqSlider.value);
@@ -1105,6 +1259,8 @@
         signalOn = false;
         rxLed.classList.remove('rx-on');
         meterFill.style.width = '0%';
+        peakFreqVal.textContent = '— Hz';
+        smoothedPeakHz = null;
         if (micStream) {
           micStream.getTracks().forEach(t => t.stop());
           micStream = null;
@@ -1133,8 +1289,18 @@
       });
 
       freqSlider.addEventListener('input', () => {
-        freqVal.textContent = `${freqSlider.value} Hz`;
-        if (bandPass) bandPass.frequency.value = parseFloat(freqSlider.value);
+        setRxFrequency(parseFloat(freqSlider.value));
+      });
+
+      freqInput.addEventListener('change', () => {
+        setRxFrequency(parseFloat(freqInput.value));
+      });
+
+      freqInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          setRxFrequency(parseFloat(freqInput.value));
+          freqInput.blur();
+        }
       });
 
       threshSlider.addEventListener('input', () => {
@@ -1157,6 +1323,101 @@
         currentSymbols = '';
         curSymbolsVal.textContent = '—';
       });
+
+      // Disegno piccolo spettrogramma nel riquadro Filtro CW
+      function drawSpectrogram() {
+        specCtx.fillStyle = '#f4efe2';
+        specCtx.fillRect(0, 0, specW, specH);
+
+        // Griglia frequenze (ogni 200 Hz: 600, 800, 1000)
+        specCtx.lineWidth = 1;
+        specCtx.font = '9px monospace';
+        specCtx.textAlign = 'center';
+        for (let f = 400; f <= 1200; f += 200) {
+          const x = ((f - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * specW;
+          specCtx.strokeStyle = 'rgba(92, 58, 33, 0.16)';
+          specCtx.beginPath();
+          specCtx.moveTo(x, 0);
+          specCtx.lineTo(x, specH - 13);
+          specCtx.stroke();
+
+          if (f > 400 && f < 1200) {
+            specCtx.fillStyle = '#6e5c4f';
+            specCtx.fillText(`${f}`, x, specH - 3);
+          }
+        }
+
+        // Linea di base spettro
+        const baseSpecY = specH - 13;
+        specCtx.strokeStyle = 'rgba(92, 58, 33, 0.35)';
+        specCtx.beginPath();
+        specCtx.moveTo(0, baseSpecY);
+        specCtx.lineTo(specW, baseSpecY);
+        specCtx.stroke();
+
+        // Curva spettro audio se RX attivo
+        if (rxActive && rawAnalyser && freqData && audioCtx) {
+          rawAnalyser.getByteFrequencyData(freqData);
+          const nyquist = audioCtx.sampleRate / 2;
+          const binHz = nyquist / freqData.length;
+
+          const startBin = Math.max(0, Math.floor(FREQ_MIN / binHz));
+          const endBin = Math.min(freqData.length - 1, Math.ceil(FREQ_MAX / binHz));
+
+          let peakVal = 0;
+          let peakBin = -1;
+
+          specCtx.beginPath();
+          specCtx.moveTo(0, baseSpecY);
+
+          for (let b = startBin; b <= endBin; b++) {
+            const hz = b * binHz;
+            const x = ((hz - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * specW;
+            const val = freqData[b];
+            if (val > peakVal) {
+              peakVal = val;
+              peakBin = b;
+            }
+            const y = baseSpecY - (val / 255) * (baseSpecY - 6);
+            specCtx.lineTo(x, y);
+          }
+
+          specCtx.lineTo(specW, baseSpecY);
+          specCtx.closePath();
+          specCtx.fillStyle = 'rgba(107, 66, 38, 0.25)';
+          specCtx.fill();
+          specCtx.strokeStyle = '#6b4226';
+          specCtx.lineWidth = 1.5;
+          specCtx.stroke();
+
+          // Indicatore picco più forte
+          if (peakBin >= 0 && peakVal > 35) {
+            const rawPeakHz = peakBin * binHz;
+            smoothedPeakHz = smoothedPeakHz === null ? rawPeakHz : (smoothedPeakHz * 0.75 + rawPeakHz * 0.25);
+            const px = ((smoothedPeakHz - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * specW;
+            const py = baseSpecY - (peakVal / 255) * (baseSpecY - 6);
+
+            specCtx.fillStyle = '#c85a17';
+            specCtx.beginPath();
+            specCtx.arc(px, py, 3.5, 0, Math.PI * 2);
+            specCtx.fill();
+
+            peakFreqVal.textContent = `${Math.round(smoothedPeakHz / 5) * 5} Hz`;
+          } else {
+            peakFreqVal.textContent = '— Hz';
+          }
+        }
+
+        // Indicatore verticale della frequenza del filtro attualmente selezionata
+        const selFreq = parseFloat(freqSlider.value);
+        const selX = ((selFreq - FREQ_MIN) / (FREQ_MAX - FREQ_MIN)) * specW;
+        specCtx.strokeStyle = '#b03a1e';
+        specCtx.lineWidth = 2;
+        specCtx.beginPath();
+        specCtx.moveTo(selX, 0);
+        specCtx.lineTo(selX, baseSpecY);
+        specCtx.stroke();
+      }
 
       // Loop principale di campionamento e disegno
       function drawLoop(now) {
@@ -1211,8 +1472,8 @@
           decodedLabels.shift();
         }
 
-        // 3. Disegno sfondo & griglia temporale adattiva
-        ctx.fillStyle = '#070a08';
+        // 3. Disegno sfondo bianco sporco & griglia temporale adattiva marrone tenue
+        ctx.fillStyle = '#f4efe2';
         ctx.fillRect(0, 0, canvasW, canvasH);
 
         const stepMs = pxPerSec >= 180 ? 100 : (pxPerSec >= 90 ? 250 : 500);
@@ -1225,7 +1486,7 @@
         for (let t = firstTick; t > now - visibleMs; t -= stepMs) {
           const x = canvasW - ((now - t) / 1000) * pxPerSec;
           const isMajor = (t % 1000) === 0;
-          ctx.strokeStyle = isMajor ? 'rgba(57, 255, 20, 0.22)' : 'rgba(57, 255, 20, 0.08)';
+          ctx.strokeStyle = isMajor ? 'rgba(92, 58, 33, 0.22)' : 'rgba(92, 58, 33, 0.08)';
           ctx.beginPath();
           ctx.moveTo(x, 0);
           ctx.lineTo(x, canvasH - 22);
@@ -1233,7 +1494,7 @@
 
           if (isMajor) {
             const relSec = Math.round((now - t) / 1000);
-            ctx.fillStyle = 'rgba(138, 148, 142, 0.85)';
+            ctx.fillStyle = '#6e5c4f';
             ctx.fillText(`-${relSec}s`, x, canvasH - 7);
           }
         }
@@ -1242,20 +1503,18 @@
         const baseY = Math.floor(canvasH * 0.56);
         const highY = Math.floor(canvasH * 0.24);
 
-        ctx.strokeStyle = 'rgba(57, 255, 20, 0.28)';
+        ctx.strokeStyle = 'rgba(107, 66, 38, 0.35)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(0, baseY);
         ctx.lineTo(canvasW, baseY);
         ctx.stroke();
 
-        // 4. Disegno tratti ricevuti (glow fosforo)
+        // 4. Disegno tratti ricevuti (inchiostro marrone rilassante)
         ctx.save();
-        ctx.strokeStyle = '#39ff14';
-        ctx.fillStyle = 'rgba(57, 255, 20, 0.22)';
+        ctx.strokeStyle = '#5c3a21';
+        ctx.fillStyle = 'rgba(107, 66, 38, 0.28)';
         ctx.lineWidth = 3;
-        ctx.shadowColor = '#39ff14';
-        ctx.shadowBlur = 8;
 
         for (let i = 0; i < segments.length; i++) {
           const seg = segments[i];
@@ -1276,7 +1535,7 @@
         // 5. Lettere presunte decodificate sotto il tracciato
         ctx.font = 'bold 16px monospace';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffd166';
+        ctx.fillStyle = '#4a2d18';
         for (let i = 0; i < decodedLabels.length; i++) {
           const lbl = decodedLabels[i];
           const x = canvasW - ((now - lbl.time) / 1000) * pxPerSec;
@@ -1284,12 +1543,15 @@
         }
 
         // Indicatore bordo destro "NOW"
-        ctx.strokeStyle = 'rgba(255, 176, 0, 0.45)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(107, 66, 38, 0.55)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(canvasW - 1, 0);
         ctx.lineTo(canvasW - 1, canvasH - 22);
         ctx.stroke();
+
+        // 6. Disegno spettrogramma Filtro CW
+        drawSpectrogram();
 
         requestAnimationFrame(drawLoop);
       }
@@ -1305,7 +1567,6 @@
       let sidetoneGain = null;
 
       async function setDtrKey(closed) {
-        // LED virtuale
         if (closed) {
           dtrLed.classList.add('tx-on');
           dtrStatusText.textContent = 'DTR CHIUSO';
@@ -1314,7 +1575,6 @@
           dtrStatusText.textContent = 'DTR APERTO';
         }
 
-        // Sidetone locale
         if (sidetoneChk.checked) {
           const vol = parseFloat(sidetoneVol.value) / 100 * 0.25;
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1335,7 +1595,6 @@
           sidetoneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.004);
         }
 
-        // Pilotaggio pin DTR USB Seriale
         if (serialPort && serialPort.setSignals) {
           const invert = invertDtrChk.checked;
           const dtrLevel = invert ? !closed : closed;
@@ -1452,7 +1711,7 @@
       // ============================================================
       function renderMacros() {
         macrosGrid.innerHTML = '';
-        macros.forEach((m, idx) => {
+        macros.forEach((m) => {
           const preview = expandTemplate(m.text);
           const btn = document.createElement('button');
           btn.className = 'macro-btn';
@@ -1476,7 +1735,6 @@
         dxCallInput.focus();
       });
 
-      // Modale modifica macro
       function openMacroModal() {
         macroEditorRows.innerHTML = '';
         macros.forEach((m, idx) => {
