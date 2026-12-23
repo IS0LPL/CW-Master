@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegrafo Audio & CW Station by IS0LPL</title>
+  <style>
+    :root {
+      --bg-main: #0e1110;
+      --bg-panel: #151a18;
+      --bg-panel-2: #1b221f;
+      --bg-input: #0a0d0c;
+      --border: #2c3832;
+      --border-hi: #42544b;
+      --text-main: #e6dfd1;
+      --text-muted: #8a948e;
+      --amber: #ffb000;
+      --amber-soft: #ffd166;
+      --amber-dim: #5c4000;
+      --phosphor: #39ff14;
+      --phosphor-dim: #124709;
+      --danger: #ff4d4d;
+      --danger-dim: #4d1414;
+      --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 20% 0%, rgba(255, 176, 0, 0.05), transparent 40%),
+        radial-gradient(circle at 80% 100%, rgba(57, 255, 20, 0.04), transparent 45%),
+        var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--mono);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* HEADER */
+    .station-header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      font-size: clamp(18px, 2.4vw, 24px);
+      color: var(--amber);
+      letter-spacing: 0.8px;
+      text-shadow: 0 0 12px rgba(255, 176, 0, 0.25);
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+    }
+
+    .led-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2b302d;
+      box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.8);
+      transition: all 0.06s linear;
+    }
+
+    .led.rx-on {
+      background: var(--phosphor);
+      box-shadow: 0 0 10px var(--phosphor), 0 0 18px rgba(57, 255, 20, 0.6);
+    }
+
+    .led.tx-on {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber), 0 0 18px rgba(255, 176, 0, 0.7);
+    }
+
+    .led.conn-on {
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    /* PANELS */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--amber-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title.rx { color: var(--phosphor); }
+    .panel-title.tx { color: var(--amber); }
+
+    /* BUTTONS */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-panel-2);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--amber);
+      color: var(--amber-soft);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .btn-rx {
+      background: var(--phosphor-dim);
+      border-color: #298a12;
+      color: var(--phosphor);
+    }
+
+    .btn-rx:hover:not(:disabled) {
+      background: #1a630d;
+      border-color: var(--phosphor);
+      color: #c8ffba;
+    }
+
+    .btn-tx {
+      background: var(--amber-dim);
+      border-color: #9e6f00;
+      color: var(--amber-soft);
+    }
+
+    .btn-tx:hover:not(:disabled) {
+      background: #7a5500;
+      border-color: var(--amber);
+      color: #fff2cc;
+    }
+
+    .btn-danger {
+      background: var(--danger-dim);
+      border-color: #8f2626;
+      color: #ff9c9c;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #6b1c1c;
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    /* CANVAS TAPE */
+    .tape-wrap {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #070a08;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+    }
+
+    canvas#tapeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* CONTROLS GRID */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .ctrl-card {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .ctrl-val {
+      color: var(--amber-soft);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .ctrl-val.rx { color: var(--phosphor); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .rx-range {
+      accent-color: var(--phosphor);
+    }
+
+    /* VU METER */
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: #070a08;
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1b8a0f 0%, #39ff14 70%, #ffb000 100%);
+      transition: width 0.04s linear;
+    }
+
+    .meter-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber);
+      left: 25%;
+      pointer-events: none;
+    }
+
+    /* METRICS */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--phosphor);
+    }
+
+    .metric-value.amber { color: var(--amber); }
+
+    /* BUFFER RX */
+    .buffer-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    textarea.buffer-text {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--phosphor);
+      font-family: var(--mono);
+      font-size: 15px;
+      letter-spacing: 1px;
+      outline: none;
+    }
+
+    /* MORSE REFERENCE BAR */
+    .morse-ref {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .morse-ref-title {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .morse-ref-line {
+      font-size: 12px;
+      line-height: 1.75;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 9px;
+    }
+
+    .morse-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--bg-panel-2);
+      border: 1px solid #262e29;
+      white-space: nowrap;
+    }
+
+    .morse-chip strong {
+      color: var(--amber-soft);
+      font-weight: 700;
+    }
+
+    .morse-chip span {
+      color: var(--phosphor);
+      letter-spacing: 1px;
+    }
+
+    /* INPUTS */
+    input[type="text"], textarea.tx-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--amber-soft);
+      font-family: var(--mono);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea.tx-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(255, 176, 0, 0.15);
+    }
+
+    .dx-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .dx-row label {
+      font-size: 11px;
+      color: var(--amber);
+      text-transform: uppercase;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dx-row input[type="text"] {
+      max-width: 220px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* MACROS */
+    .macros-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .macro-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 10px 12px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .macro-btn:hover:not(:disabled) {
+      border-color: var(--amber);
+      background: #232b26;
+    }
+
+    .macro-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .macro-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      font-weight: 400;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      .modal-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1b2420;
+      border: 1px solid var(--amber);
+      color: var(--amber-soft);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 1100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="station-header">
+      <div class="brand">
+        <h1>Telegrafo Audio & CW Station</h1>
+        <span>Registratore a nastro • Decodifica RX • TX FTDI/DTR Web Serial</span>
+      </div>
+      <div class="status-strip">
+        <div class="led-badge">
+          <span id="rxLed" class="led"></span>
+          <span id="rxStatusText">RX OFF</span>
+        </div>
+        <div class="led-badge">
+          <span id="serialLed" class="led"></span>
+          <span id="serialStatusText">SERIALE OFF</span>
+        </div>
+        <div class="led-badge">
+          <span id="dtrLed" class="led"></span>
+          <span id="dtrStatusText">DTR APERTO</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SEZIONE 1 & 2: RX + DECODIFICA MORSE + PROMEMORIA -->
+    <section class="panel" aria-label="Sezione Ricezione">
+      <div class="panel-head">
+        <div class="panel-title rx">1. RX — Nastro Telegrafico Audio in Tempo Reale</div>
+        <div class="btn-row">
+          <button id="toggleRxBtn" class="btn-rx">Avvia RX Microfono</button>
+          <button id="clearTapeBtn" class="btn-sm">Pulisci Nastro</button>
+        </div>
+      </div>
+
+      <div class="tape-wrap">
+        <canvas id="tapeCanvas"></canvas>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-card">
+          <div class="ctrl-label">
+            <span>Velocità nastro</span>
+            <span id="speedVal" class="ctrl-val rx">120 px/s</span>
+          </div>
+          <input id="speedSlider" class="rx-range" type="range" min="40" max="320" step="10" value="120" />
+          <span class="hint">Scala temporale adattiva sul nastro.</span>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-label">
+            <span>Filtro CW (Centrare la frequenza per la corretta decodifica)</span>
+            <span id="freqVal" class="ctrl-val rx">700 Hz</span>
+          </div>
+          <input id="freqSlider" class="rx-range" type="range" min="400" max="1200" step="10" value="700" />
+          <span class="hint">Passa-banda Q=8 per isolare la nota CW.</span>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-label">
+            <span>Soglia rilevazione</span>
+            <span id="threshVal" class="ctrl-val">25%</span>
+          </div>
+          <input id="threshSlider" type="range" min="5" max="90" step="1" value="25" />
+          <div class="meter-track" title="Livello audio filtrato in tempo reale">
+            <div id="meterFill" class="meter-fill"></div>
+            <div id="meterThresh" class="meter-thresh"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric">
+          <span class="metric-label">Ultimo Impulso</span>
+          <span id="lastPulseVal" class="metric-value">— ms</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Stima Punto (dit)</span>
+          <span id="ditEstVal" class="metric-value">65 ms</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Velocità Stimata</span>
+          <span id="rxWpmVal" class="metric-value amber">~18 WPM</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Simboli Correnti</span>
+          <span id="curSymbolsVal" class="metric-value amber">—</span>
+        </div>
+      </div>
+
+      <!-- BUFFER DECODIFICA -->
+      <div class="buffer-box">
+        <div class="panel-head" style="padding-bottom:6px; border-bottom:none;">
+          <span class="metric-label" style="color: var(--phosphor);">2. Decodifica Morse</span>
+          <div class="btn-row">
+            <button id="copyBufferBtn" class="btn-sm">Copia</button>
+            <button id="clearBufferBtn" class="btn-sm">Pulisci Buffer</button>
+          </div>
+        </div>
+        <textarea id="rxBuffer" class="buffer-text" readonly placeholder="Le lettere decodificate appariranno qui e sotto il tracciato del nastro..."></textarea>
+      </div>
+
+      <!-- BARRA PROMEMORIA CODICE MORSE -->
+      <div class="morse-ref" aria-label="Promemoria codice Morse internazionale">
+        <div class="morse-ref-title">Promemoria Codice Morse Internazionale (A–Z • 0–9 • Segni)</div>
+        <div class="morse-ref-line" id="morseRefLine"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: TX USB SERIALE FTDI / DTR -->
+    <section class="panel" aria-label="Sezione Trasmissione CW">
+      <div class="panel-head">
+        <div class="panel-title tx">3. TX — Trasmissione CW via USB Seriale (FTDI / DTR)</div>
+        <div class="btn-row">
+          <button id="serialBtn" class="btn-tx">Connetti USB Seriale</button>
+          <label class="check-label" title="Per interfacce active-low dove DTR=false chiude il tasto">
+            <input id="invertDtrChk" type="checkbox" />
+            <span>Inverti logica DTR</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-card">
+          <div class="ctrl-label">
+            <span>Velocità TX (WPM)</span>
+            <span id="txWpmVal" class="ctrl-val">18 WPM</span>
+          </div>
+          <input id="txWpmSlider" type="range" min="5" max="40" step="1" value="18" />
+          <span id="txDitHint" class="hint">Durata dit: 66.7 ms • dah: 200 ms</span>
+        </div>
+
+        <div class="ctrl-card">
+          <div class="ctrl-label">
+            <span>Sidetone Locale (700 Hz)</span>
+            <span id="sidetoneVal" class="ctrl-val">35%</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label class="check-label">
+              <input id="sidetoneChk" type="checkbox" checked />
+              <span>ON</span>
+            </label>
+            <input id="sidetoneVol" type="range" min="0" max="100" step="1" value="35" />
+          </div>
+          <span class="hint">Permette di testare le macro anche senza seriale.</span>
+        </div>
+      </div>
+
+      <!-- NOMINATIVO DX -->
+      <div class="dx-row">
+        <label for="dxCallInput">Nominativo Corrispondente (DX):</label>
+        <input id="dxCallInput" type="text" placeholder="ES. IU1ABC" maxlength="20" />
+        <button id="clearDxBtn" class="btn-sm">Cancella</button>
+        <span class="hint">Usa <strong>[call]</strong> nelle macro o nel testo libero per inserirlo automaticamente.</span>
+      </div>
+
+      <!-- TESTO LIBERO -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <textarea id="txInput" class="tx-input" rows="2" placeholder="Scrivi testo libero CW (es. [call] DE IZ0XYZ RST 599 K)..."></textarea>
+        <div class="btn-row">
+          <button id="sendTxBtn" class="btn-tx">Trasmetti</button>
+          <button id="stopTxBtn" class="btn-danger" disabled>STOP / Abort</button>
+          <span id="txStateHint" class="hint">Pronto.</span>
+        </div>
+      </div>
+
+      <!-- MACRO -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="panel-head" style="padding-bottom:6px; border-bottom:none;">
+          <span class="metric-label" style="color: var(--amber);">Macro Rapide Personalizzabili</span>
+          <div class="btn-row">
+            <button id="editMacrosBtn" class="btn-sm">Modifica Macro</button>
+            <button id="resetMacrosBtn" class="btn-sm">Ripristina Default</button>
+          </div>
+        </div>
+        <div id="macrosGrid" class="macros-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODALE MODIFICA MACRO -->
+  <div id="macroModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="macroModalTitle">
+    <div class="modal">
+      <div class="panel-head">
+        <span id="macroModalTitle" class="panel-title tx">Modifica Macro CW</span>
+        <button id="closeModalBtn" class="btn-sm">Chiudi</button>
+      </div>
+      <span class="hint">Usa <strong>[call]</strong> (maiuscolo o minuscolo) per richiamare automaticamente il nominativo DX.</span>
+      <div id="macroEditorRows" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div class="btn-row" style="justify-content:flex-end; margin-top:6px;">
+        <button id="cancelMacrosBtn" class="btn-sm">Annulla</button>
+        <button id="saveMacrosBtn" class="btn-tx">Salva Macro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // TABELLE CODICE MORSE INTERNAZIONALE
+      // ============================================================
+      const TEXT_TO_MORSE = {
+        'A': '.-',   'B': '-...', 'C': '-.-.', 'D': '-..',  'E': '.',
+        'F': '..-.', 'G': '--.',  'H': '....', 'I': '..',   'J': '.---',
+        'K': '-.-',  'L': '.-..', 'M': '--',   'N': '-.',   'O': '---',
+        'P': '.--.', 'Q': '--.-', 'R': '.-.',  'S': '...',  'T': '-',
+        'U': '..-',  'V': '...-', 'W': '.--',  'X': '-..-', 'Y': '-.--',
+        'Z': '--..',
+        '0': '-----','1': '.----','2': '..---','3': '...--','4': '....-',
+        '5': '.....','6': '-....','7': '--...','8': '---..','9': '----.',
+        '.': '.-.-.-', ',': '--..--', '?': '..--..', '/': '-..-.',
+        '=': '-...-',  '+': '.-.-.',  '-': '-....-', '@': '.--.-.'
+      };
+
+      const MORSE_TO_TEXT = {};
+      Object.entries(TEXT_TO_MORSE).forEach(([k, v]) => { MORSE_TO_TEXT[v] = k; });
+
+      // Popolamento barra promemoria codice Morse
+      const morseRefLine = document.getElementById('morseRefLine');
+      if (morseRefLine) {
+        const refChars = [
+          'A','B','C','D','E','F','G','H','I','J','K','L','M',
+          'N','O','P','Q','R','S','T','U','V','W','X','Y','Z',
+          '0','1','2','3','4','5','6','7','8','9',
+          '?','/'
+        ];
+        morseRefLine.innerHTML = refChars.map(ch => {
+          const code = (TEXT_TO_MORSE[ch] || '').replace(/-/g, '–');
+          return `<span class="morse-chip"><strong>${ch}:</strong><span>${code}</span></span>`;
+        }).join('');
+      }
+
+      // ============================================================
+      // STORAGE & DEFAULTS
+      // ============================================================
+      const STORAGE_KEYS = {
+        dxCall: 'cw_station_dx_call',
+        macros: 'cw_station_macros',
+        invertDtr: 'cw_station_invert_dtr',
+        txWpm: 'cw_station_tx_wpm'
+      };
+
+      const DEFAULT_MACROS = [
+        { name: 'CQ',       text: 'CQ CQ CQ DE MYCALL MYCALL K' },
+        { name: 'RISPOSTA', text: '[call] DE MYCALL DR OM K' },
+        { name: 'QSL',      text: '[call] QSL TU FER QSO' },
+        { name: 'RST',      text: '[call] UR RST 599 599 K' },
+        { name: 'TU 73',    text: '[call] DE MYCALL TU 73 GL SK' },
+        { name: 'AGN',      text: 'AGN? PSE RPT K' },
+	{ name: 'MACRO1',   text: 'Personalizza la tua macro' },
+	{ name: 'MACRO2',   text: 'Personalizza la tua macro' },
+	{ name: 'MACRO3',   text: 'Personalizza la tua macro' },
+	{ name: 'MACRO4',   text: 'Personalizza la tua macro' },
+	{ name: 'MACRO5',   text: 'Personalizza la tua macro' },
+	{ name: 'MACRO6',   text: 'Personalizza la tua macro' } 
+      ];
+
+      function loadMacros() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.macros);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return DEFAULT_MACROS.map(m => ({ ...m }));
+      }
+
+      function saveMacros(list) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.macros, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      let macros = loadMacros();
+
+      // ============================================================
+      // TOAST UTILITY
+      // ============================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      // ============================================================
+      // ELEMENTI DOM
+      // ============================================================
+      const rxLed = document.getElementById('rxLed');
+      const rxStatusText = document.getElementById('rxStatusText');
+      const serialLed = document.getElementById('serialLed');
+      const serialStatusText = document.getElementById('serialStatusText');
+      const dtrLed = document.getElementById('dtrLed');
+      const dtrStatusText = document.getElementById('dtrStatusText');
+
+      const toggleRxBtn = document.getElementById('toggleRxBtn');
+      const clearTapeBtn = document.getElementById('clearTapeBtn');
+      const tapeCanvas = document.getElementById('tapeCanvas');
+      const ctx = tapeCanvas.getContext('2d');
+
+      const speedSlider = document.getElementById('speedSlider');
+      const speedVal = document.getElementById('speedVal');
+      const freqSlider = document.getElementById('freqSlider');
+      const freqVal = document.getElementById('freqVal');
+      const threshSlider = document.getElementById('threshSlider');
+      const threshVal = document.getElementById('threshVal');
+      const meterFill = document.getElementById('meterFill');
+      const meterThresh = document.getElementById('meterThresh');
+
+      const lastPulseVal = document.getElementById('lastPulseVal');
+      const ditEstVal = document.getElementById('ditEstVal');
+      const rxWpmVal = document.getElementById('rxWpmVal');
+      const curSymbolsVal = document.getElementById('curSymbolsVal');
+      const rxBuffer = document.getElementById('rxBuffer');
+      const copyBufferBtn = document.getElementById('copyBufferBtn');
+      const clearBufferBtn = document.getElementById('clearBufferBtn');
+
+      const serialBtn = document.getElementById('serialBtn');
+      const invertDtrChk = document.getElementById('invertDtrChk');
+      const txWpmSlider = document.getElementById('txWpmSlider');
+      const txWpmVal = document.getElementById('txWpmVal');
+      const txDitHint = document.getElementById('txDitHint');
+      const sidetoneChk = document.getElementById('sidetoneChk');
+      const sidetoneVol = document.getElementById('sidetoneVol');
+      const sidetoneVal = document.getElementById('sidetoneVal');
+
+      const dxCallInput = document.getElementById('dxCallInput');
+      const clearDxBtn = document.getElementById('clearDxBtn');
+      const txInput = document.getElementById('txInput');
+      const sendTxBtn = document.getElementById('sendTxBtn');
+      const stopTxBtn = document.getElementById('stopTxBtn');
+      const txStateHint = document.getElementById('txStateHint');
+
+      const macrosGrid = document.getElementById('macrosGrid');
+      const editMacrosBtn = document.getElementById('editMacrosBtn');
+      const resetMacrosBtn = document.getElementById('resetMacrosBtn');
+      const macroModal = document.getElementById('macroModal');
+      const macroEditorRows = document.getElementById('macroEditorRows');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const cancelMacrosBtn = document.getElementById('cancelMacrosBtn');
+      const saveMacrosBtn = document.getElementById('saveMacrosBtn');
+
+      // Ripristino preferenze salvate
+      dxCallInput.value = localStorage.getItem(STORAGE_KEYS.dxCall) || '';
+      invertDtrChk.checked = localStorage.getItem(STORAGE_KEYS.invertDtr) === '1';
+      const savedWpm = parseInt(localStorage.getItem(STORAGE_KEYS.txWpm) || '18', 10);
+      if (!Number.isNaN(savedWpm)) txWpmSlider.value = String(savedWpm);
+
+      function updateTxWpmUI() {
+        const wpm = parseInt(txWpmSlider.value, 10);
+        const ditMs = 1200 / wpm;
+        txWpmVal.textContent = `${wpm} WPM`;
+        txDitHint.textContent = `Durata dit: ${ditMs.toFixed(1)} ms • dah: ${(ditMs * 3).toFixed(0)} ms`;
+        localStorage.setItem(STORAGE_KEYS.txWpm, String(wpm));
+      }
+      updateTxWpmUI();
+
+      // ============================================================
+      // CANVAS NASTRO TELEGRAFICO (RX)
+      // ============================================================
+      let canvasW = 800;
+      let canvasH = 220;
+
+      function resizeCanvas() {
+        const rect = tapeCanvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvasW = Math.max(300, Math.floor(rect.width));
+        canvasH = Math.max(160, Math.floor(rect.height));
+        tapeCanvas.width = canvasW * dpr;
+        tapeCanvas.height = canvasH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Cronologia eventi per disegno scorrevole
+      const segments = []; // { start, end (null se attivo) }
+      const decodedLabels = []; // { time, char }
+      let rxActive = false;
+      let signalOn = false;
+      let signalStartTime = 0;
+      let silenceStartTime = performance.now();
+
+      // Decodifica Morse adattiva
+      let ditEstimate = 65; // ms
+      let currentSymbols = '';
+      let charCommitted = true;
+      let wordSpaceAdded = true;
+
+      function commitCurrentSymbolChar(now) {
+        if (!currentSymbols) return;
+        const ch = MORSE_TO_TEXT[currentSymbols] || '□';
+        rxBuffer.value += ch;
+        rxBuffer.scrollTop = rxBuffer.scrollHeight;
+        decodedLabels.push({ time: now, char: ch });
+        currentSymbols = '';
+        curSymbolsVal.textContent = '—';
+        charCommitted = true;
+        wordSpaceAdded = false;
+      }
+
+      function registerPulseEnd(now, durationMs) {
+        lastPulseVal.textContent = `${Math.round(durationMs)} ms`;
+        // Filtro antirimbalzo / spike brevissimi
+        if (durationMs < 18) return;
+
+        // Classificazione punto / linea
+        const isDash = durationMs >= ditEstimate * 2.1;
+        currentSymbols += isDash ? '-' : '.';
+        curSymbolsVal.textContent = currentSymbols.replace(/-/g, '–');
+
+        // Stima adattiva durata dit
+        const sampleDit = isDash ? durationMs / 3 : durationMs;
+        if (sampleDit >= 25 && sampleDit <= 280) {
+          ditEstimate = ditEstimate * 0.78 + sampleDit * 0.22;
+          ditEstVal.textContent = `${Math.round(ditEstimate)} ms`;
+          const estWpm = Math.max(4, Math.min(60, Math.round(1200 / ditEstimate)));
+          rxWpmVal.textContent = `~${estWpm} WPM`;
+        }
+
+        charCommitted = false;
+        wordSpaceAdded = false;
+      }
+
+      // ============================================================
+      // WEB AUDIO RX
+      // ============================================================
+      let audioCtx = null;
+      let micStream = null;
+      let bandPass = null;
+      let analyser = null;
+      let timeData = null;
+
+      async function startRx() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Microfono non supportato in questo browser.');
+            return;
+          }
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+          const src = audioCtx.createMediaStreamSource(micStream);
+          bandPass = audioCtx.createBiquadFilter();
+          bandPass.type = 'bandpass';
+          bandPass.frequency.value = parseFloat(freqSlider.value);
+          bandPass.Q.value = 8;
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          timeData = new Float32Array(analyser.fftSize);
+
+          src.connect(bandPass);
+          bandPass.connect(analyser);
+
+          rxActive = true;
+          silenceStartTime = performance.now();
+          toggleRxBtn.textContent = 'Ferma RX Microfono';
+          toggleRxBtn.classList.remove('btn-rx');
+          toggleRxBtn.classList.add('btn-danger');
+          rxStatusText.textContent = 'RX ATTIVO';
+          showToast('Ricezione audio avviata.');
+        } catch (err) {
+          showToast('Impossibile accedere al microfono: ' + err.message);
+        }
+      }
+
+      function stopRx() {
+        rxActive = false;
+        const now = performance.now();
+        if (signalOn && segments.length > 0) {
+          segments[segments.length - 1].end = now;
+        }
+        signalOn = false;
+        rxLed.classList.remove('rx-on');
+        meterFill.style.width = '0%';
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+        }
+        toggleRxBtn.textContent = 'Avvia RX Microfono';
+        toggleRxBtn.classList.add('btn-rx');
+        toggleRxBtn.classList.remove('btn-danger');
+        rxStatusText.textContent = 'RX OFF';
+      }
+
+      toggleRxBtn.addEventListener('click', () => {
+        if (rxActive) stopRx();
+        else startRx();
+      });
+
+      clearTapeBtn.addEventListener('click', () => {
+        segments.length = 0;
+        decodedLabels.length = 0;
+        currentSymbols = '';
+        curSymbolsVal.textContent = '—';
+        lastPulseVal.textContent = '— ms';
+      });
+
+      speedSlider.addEventListener('input', () => {
+        speedVal.textContent = `${speedSlider.value} px/s`;
+      });
+
+      freqSlider.addEventListener('input', () => {
+        freqVal.textContent = `${freqSlider.value} Hz`;
+        if (bandPass) bandPass.frequency.value = parseFloat(freqSlider.value);
+      });
+
+      threshSlider.addEventListener('input', () => {
+        threshVal.textContent = `${threshSlider.value}%`;
+        meterThresh.style.left = `${threshSlider.value}%`;
+      });
+
+      copyBufferBtn.addEventListener('click', () => {
+        if (!rxBuffer.value) {
+          showToast('Buffer vuoto.');
+          return;
+        }
+        rxBuffer.select();
+        document.execCommand('copy');
+        showToast('Testo decodificato copiato.');
+      });
+
+      clearBufferBtn.addEventListener('click', () => {
+        rxBuffer.value = '';
+        currentSymbols = '';
+        curSymbolsVal.textContent = '—';
+      });
+
+      // Loop principale di campionamento e disegno
+      function drawLoop(now) {
+        // 1. Campionamento livello audio se RX attivo
+        if (rxActive && analyser && timeData) {
+          analyser.getFloatTimeDomainData(timeData);
+          let sum = 0;
+          for (let i = 0; i < timeData.length; i++) sum += timeData[i] * timeData[i];
+          const rms = Math.sqrt(sum / timeData.length);
+          const levelPct = Math.min(100, rms * 380);
+          meterFill.style.width = `${levelPct.toFixed(1)}%`;
+
+          const thresh = parseFloat(threshSlider.value);
+          const isHigh = levelPct >= thresh;
+
+          if (isHigh && !signalOn) {
+            signalOn = true;
+            signalStartTime = now;
+            segments.push({ start: now, end: null });
+            rxLed.classList.add('rx-on');
+          } else if (!isHigh && signalOn) {
+            signalOn = false;
+            const dur = now - signalStartTime;
+            if (segments.length > 0) segments[segments.length - 1].end = now;
+            silenceStartTime = now;
+            rxLed.classList.remove('rx-on');
+            registerPulseEnd(now, dur);
+          }
+
+          if (!signalOn) {
+            const silenceMs = now - silenceStartTime;
+            if (!charCommitted && silenceMs >= ditEstimate * 2.4) {
+              commitCurrentSymbolChar(now - Math.min(silenceMs * 0.5, 180));
+            }
+            if (charCommitted && !wordSpaceAdded && rxBuffer.value && silenceMs >= ditEstimate * 6.0) {
+              rxBuffer.value += ' ';
+              rxBuffer.scrollTop = rxBuffer.scrollHeight;
+              wordSpaceAdded = true;
+            }
+          }
+        }
+
+        // 2. Pulizia elementi usciti dal canvas
+        const pxPerSec = parseFloat(speedSlider.value);
+        const visibleMs = (canvasW / pxPerSec) * 1000 + 800;
+        const cutoff = now - visibleMs;
+
+        while (segments.length && segments[0].end !== null && segments[0].end < cutoff) {
+          segments.shift();
+        }
+        while (decodedLabels.length && decodedLabels[0].time < cutoff) {
+          decodedLabels.shift();
+        }
+
+        // 3. Disegno sfondo & griglia temporale adattiva
+        ctx.fillStyle = '#070a08';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        const stepMs = pxPerSec >= 180 ? 100 : (pxPerSec >= 90 ? 250 : 500);
+        const firstTick = Math.floor(now / stepMs) * stepMs;
+
+        ctx.lineWidth = 1;
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+
+        for (let t = firstTick; t > now - visibleMs; t -= stepMs) {
+          const x = canvasW - ((now - t) / 1000) * pxPerSec;
+          const isMajor = (t % 1000) === 0;
+          ctx.strokeStyle = isMajor ? 'rgba(57, 255, 20, 0.22)' : 'rgba(57, 255, 20, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvasH - 22);
+          ctx.stroke();
+
+          if (isMajor) {
+            const relSec = Math.round((now - t) / 1000);
+            ctx.fillStyle = 'rgba(138, 148, 142, 0.85)';
+            ctx.fillText(`-${relSec}s`, x, canvasH - 7);
+          }
+        }
+
+        // Linea di base telegrafica
+        const baseY = Math.floor(canvasH * 0.56);
+        const highY = Math.floor(canvasH * 0.24);
+
+        ctx.strokeStyle = 'rgba(57, 255, 20, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        ctx.lineTo(canvasW, baseY);
+        ctx.stroke();
+
+        // 4. Disegno tratti ricevuti (glow fosforo)
+        ctx.save();
+        ctx.strokeStyle = '#39ff14';
+        ctx.fillStyle = 'rgba(57, 255, 20, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#39ff14';
+        ctx.shadowBlur = 8;
+
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          const x1 = canvasW - ((now - seg.start) / 1000) * pxPerSec;
+          const x2 = seg.end === null ? canvasW : canvasW - ((now - seg.end) / 1000) * pxPerSec;
+          const w = Math.max(2, x2 - x1);
+
+          ctx.fillRect(x1, highY, w, baseY - highY);
+          ctx.beginPath();
+          ctx.moveTo(x1, baseY);
+          ctx.lineTo(x1, highY);
+          ctx.lineTo(x1 + w, highY);
+          ctx.lineTo(x1 + w, baseY);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 5. Lettere presunte decodificate sotto il tracciato
+        ctx.font = 'bold 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffd166';
+        for (let i = 0; i < decodedLabels.length; i++) {
+          const lbl = decodedLabels[i];
+          const x = canvasW - ((now - lbl.time) / 1000) * pxPerSec;
+          ctx.fillText(lbl.char, x, baseY + 28);
+        }
+
+        // Indicatore bordo destro "NOW"
+        ctx.strokeStyle = 'rgba(255, 176, 0, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(canvasW - 1, 0);
+        ctx.lineTo(canvasW - 1, canvasH - 22);
+        ctx.stroke();
+
+        requestAnimationFrame(drawLoop);
+      }
+      requestAnimationFrame(drawLoop);
+
+      // ============================================================
+      // WEB SERIAL API (FTDI / DTR) + SIDETONE TX
+      // ============================================================
+      let serialPort = null;
+      let isTransmitting = false;
+      let abortTx = false;
+      let sidetoneOsc = null;
+      let sidetoneGain = null;
+
+      async function setDtrKey(closed) {
+        // LED virtuale
+        if (closed) {
+          dtrLed.classList.add('tx-on');
+          dtrStatusText.textContent = 'DTR CHIUSO';
+        } else {
+          dtrLed.classList.remove('tx-on');
+          dtrStatusText.textContent = 'DTR APERTO';
+        }
+
+        // Sidetone locale
+        if (sidetoneChk.checked) {
+          const vol = parseFloat(sidetoneVol.value) / 100 * 0.25;
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (!sidetoneOsc) {
+            sidetoneOsc = audioCtx.createOscillator();
+            sidetoneGain = audioCtx.createGain();
+            sidetoneOsc.type = 'sine';
+            sidetoneOsc.frequency.value = 700;
+            sidetoneGain.gain.value = 0;
+            sidetoneOsc.connect(sidetoneGain);
+            sidetoneGain.connect(audioCtx.destination);
+            sidetoneOsc.start();
+          }
+          const t = audioCtx.currentTime;
+          sidetoneGain.gain.setTargetAtTime(closed ? vol : 0, t, 0.004);
+        } else if (sidetoneGain && audioCtx) {
+          sidetoneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.004);
+        }
+
+        // Pilotaggio pin DTR USB Seriale
+        if (serialPort && serialPort.setSignals) {
+          const invert = invertDtrChk.checked;
+          const dtrLevel = invert ? !closed : closed;
+          try {
+            await serialPort.setSignals({ dataTerminalReady: dtrLevel });
+          } catch (e) {}
+        }
+      }
+
+      async function toggleSerial() {
+        if (!('serial' in navigator)) {
+          showToast('Web Serial API non supportata (usa Chrome/Edge desktop).');
+          return;
+        }
+        if (serialPort) {
+          try {
+            abortTx = true;
+            await setDtrKey(false);
+            await serialPort.close();
+          } catch (e) {}
+          serialPort = null;
+          serialLed.classList.remove('conn-on');
+          serialStatusText.textContent = 'SERIALE OFF';
+          serialBtn.textContent = 'Connetti USB Seriale';
+          showToast('Porta seriale disconnessa.');
+          return;
+        }
+        try {
+          serialPort = await navigator.serial.requestPort();
+          await serialPort.open({ baudRate: 9600 });
+          await setDtrKey(false);
+          serialLed.classList.add('conn-on');
+          serialStatusText.textContent = 'SERIALE OK';
+          serialBtn.textContent = 'Disconnetti Seriale';
+          showToast('USB Seriale FTDI connessa.');
+        } catch (err) {
+          serialPort = null;
+          showToast('Connessione annullata o fallita.');
+        }
+      }
+
+      serialBtn.addEventListener('click', toggleSerial);
+
+      invertDtrChk.addEventListener('change', () => {
+        localStorage.setItem(STORAGE_KEYS.invertDtr, invertDtrChk.checked ? '1' : '0');
+        setDtrKey(false);
+      });
+
+      txWpmSlider.addEventListener('input', updateTxWpmUI);
+      sidetoneVol.addEventListener('input', () => {
+        sidetoneVal.textContent = `${sidetoneVol.value}%`;
+      });
+
+      function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      function expandTemplate(text) {
+        const call = (dxCallInput.value || '').trim().toUpperCase();
+        return text.replace(/\[call\]/gi, call || 'DX');
+      }
+
+      async function transmitText(rawText) {
+        if (isTransmitting) return;
+        const expanded = expandTemplate(rawText).toUpperCase().trim();
+        if (!expanded) {
+          showToast('Inserisci del testo da trasmettere.');
+          return;
+        }
+
+        isTransmitting = true;
+        abortTx = false;
+        sendTxBtn.disabled = true;
+        stopTxBtn.disabled = false;
+        txStateHint.textContent = `TX: ${expanded}`;
+
+        const wpm = parseInt(txWpmSlider.value, 10);
+        const dit = 1200 / wpm;
+
+        try {
+          for (let i = 0; i < expanded.length && !abortTx; i++) {
+            const ch = expanded[i];
+            if (ch === ' ') {
+              await sleep(dit * 4);
+              continue;
+            }
+            const code = TEXT_TO_MORSE[ch];
+            if (!code) continue;
+
+            for (let j = 0; j < code.length && !abortTx; j++) {
+              await setDtrKey(true);
+              await sleep(code[j] === '-' ? dit * 3 : dit);
+              await setDtrKey(false);
+              if (j < code.length - 1) await sleep(dit);
+            }
+            if (i < expanded.length - 1 && expanded[i + 1] !== ' ') {
+              await sleep(dit * 3);
+            }
+          }
+        } finally {
+          await setDtrKey(false);
+          isTransmitting = false;
+          sendTxBtn.disabled = false;
+          stopTxBtn.disabled = true;
+          txStateHint.textContent = abortTx ? 'Trasmissione interrotta.' : 'Pronto.';
+        }
+      }
+
+      sendTxBtn.addEventListener('click', () => transmitText(txInput.value));
+      stopTxBtn.addEventListener('click', () => { abortTx = true; });
+
+      // ============================================================
+      // NOMINATIVO DX & MACRO
+      // ============================================================
+      function renderMacros() {
+        macrosGrid.innerHTML = '';
+        macros.forEach((m, idx) => {
+          const preview = expandTemplate(m.text);
+          const btn = document.createElement('button');
+          btn.className = 'macro-btn';
+          btn.title = preview;
+          btn.innerHTML = `<span class="macro-name">${m.name}</span><span class="macro-preview">${preview}</span>`;
+          btn.addEventListener('click', () => transmitText(m.text));
+          macrosGrid.appendChild(btn);
+        });
+      }
+
+      dxCallInput.addEventListener('input', () => {
+        const up = dxCallInput.value.toUpperCase();
+        localStorage.setItem(STORAGE_KEYS.dxCall, up);
+        renderMacros();
+      });
+
+      clearDxBtn.addEventListener('click', () => {
+        dxCallInput.value = '';
+        localStorage.setItem(STORAGE_KEYS.dxCall, '');
+        renderMacros();
+        dxCallInput.focus();
+      });
+
+      // Modale modifica macro
+      function openMacroModal() {
+        macroEditorRows.innerHTML = '';
+        macros.forEach((m, idx) => {
+          const row = document.createElement('div');
+          row.className = 'modal-row';
+          row.innerHTML = `
+            <input type="text" data-idx="${idx}" data-field="name" value="${m.name.replace(/"/g, '&quot;')}" placeholder="Nome" />
+            <input type="text" data-idx="${idx}" data-field="text" value="${m.text.replace(/"/g, '&quot;')}" placeholder="Testo macro (usa [call])" />
+          `;
+          macroEditorRows.appendChild(row);
+        });
+        macroModal.classList.add('open');
+      }
+
+      function closeMacroModal() {
+        macroModal.classList.remove('open');
+      }
+
+      editMacrosBtn.addEventListener('click', openMacroModal);
+      closeModalBtn.addEventListener('click', closeMacroModal);
+      cancelMacrosBtn.addEventListener('click', closeMacroModal);
+
+      saveMacrosBtn.addEventListener('click', () => {
+        const inputs = macroEditorRows.querySelectorAll('input');
+        const next = macros.map(m => ({ ...m }));
+        inputs.forEach(inp => {
+          const idx = parseInt(inp.dataset.idx, 10);
+          const field = inp.dataset.field;
+          next[idx][field] = inp.value.trim() || next[idx][field];
+        });
+        macros = next;
+        saveMacros(macros);
+        renderMacros();
+        closeMacroModal();
+        showToast('Macro salvate.');
+      });
+
+      resetMacrosBtn.addEventListener('click', () => {
+        macros = DEFAULT_MACROS.map(m => ({ ...m }));
+        saveMacros(macros);
+        renderMacros();
+        showToast('Macro ripristinate ai valori predefiniti.');
+      });
+
+      renderMacros();
+    })();
+  </script>
+</body>
+</html>
